@@ -21,7 +21,7 @@ class LiveCapture(Capture):
                  disable_protocol=None, tshark_path=None, override_prefs=None, capture_filter=None,
                  monitor_mode=False, use_json=False, use_ek=False,
                  include_raw=False, eventloop=None, custom_parameters=None,
-                 debug=False):
+                 custom_dumpcap_parameters=None, debug=False):
         """Creates a new live capturer on a given interface. Does not start the actual capture itself.
 
         :param interface: Name of the interface to sniff on or a list of names (str). If not given, runs on all interfaces.
@@ -43,6 +43,8 @@ class LiveCapture(Capture):
         :param use_json: DEPRECATED. Use use_ek instead.
         :param custom_parameters: A dict of custom parameters to pass to tshark, i.e. {"--param": "value"} or
         else a list of parameters in the format ["--foo", "bar", "--baz", "foo"].
+        :param custom_dumpcap_parameters: A list of extra parameters to pass to dumpcap, i.e. ["-F", "pcap"]
+        to write libpcap instead of pcapng.
         """
         super(LiveCapture, self).__init__(display_filter=display_filter, only_summaries=only_summaries,
                                           decryption_key=decryption_key, encryption_type=encryption_type,
@@ -54,6 +56,7 @@ class LiveCapture(Capture):
                                           debug=debug)
         self.bpf_filter = bpf_filter
         self.monitor_mode = monitor_mode
+        self._custom_dumpcap_parameters = list(custom_dumpcap_parameters or [])
 
         all_interfaces = get_tshark_interfaces(tshark_path)
         if interface is None:
@@ -94,6 +97,7 @@ class LiveCapture(Capture):
             params += ["-f", self.bpf_filter]
         if self.monitor_mode:
             params += ["-I"]
+        params += self._custom_dumpcap_parameters
         for interface in self.interfaces:
             params += ["-i", interface]
         # Write to STDOUT
